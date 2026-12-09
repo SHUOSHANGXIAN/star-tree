@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050b16">
+<title>STAR TREE PRO · 3D星光圣诞树</title>
+<style>
+:root{--gold:#ffd98a;--mint:#8fffd2;--ink:#07111c;--panel:rgba(9,23,36,.82)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050b16;color:#f8f5ec;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{overflow-x:hidden}
+#stage{position:fixed;inset:0;z-index:0;touch-action:pan-y}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 22%,rgba(1,5,13,.3) 72%,rgba(1,4,10,.78) 100%)}
+main{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:25px 14px 30px;pointer-events:none}
+header,.panel,.footer,.gift-modal{pointer-events:auto}
+header{text-align:center;text-shadow:0 2px 18px #0009}
+.kicker{font-size:10px;letter-spacing:.42em;color:#a8d9d0}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,6vw,53px);font-weight:500;letter-spacing:.15em;margin:7px 0;color:#fff0c9}
+h1 span{color:var(--gold)}
+.subtitle{font-size:11px;letter-spacing:.22em;color:#c0d0d0;margin:0}
+.stage-space{height:min(55vh,570px);min-height:360px;width:100%;pointer-events:none}
+.controls{width:min(100%,610px);pointer-events:auto}
+.panel{border:1px solid #b6e7d52e;background:var(--panel);backdrop-filter:blur(16px);border-radius:18px;padding:16px;box-shadow:0 18px 60px #0008}
+.panel-title{font-size:12px;letter-spacing:.17em;color:#ffe3a5;margin:0 0 12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field.full{grid-column:1/-1}
+label{display:block;font-size:10px;color:#a9c4c1;margin:0 0 5px}
+input,textarea,select{width:100%;border:1px solid #91c8ba44;border-radius:10px;background:#04101a;color:#fff;padding:10px 11px;font:inherit;font-size:13px;outline:none}
+textarea{resize:vertical;min-height:58px}
+input:focus,textarea:focus,select:focus{border-color:#9bf0d2}
+select option{background:#081722}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+button{border:1px solid #a4d5c74a;border-radius:999px;background:#173b42;color:#f8f5ec;padding:10px 14px;font-size:11px;letter-spacing:.04em;cursor:pointer}
+button.primary{background:linear-gradient(110deg,#d9ad5b,#ffe7ae);border:0;color:#1a2528;font-weight:750}
+button:active{transform:scale(.98)}
+.row-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row-tools label{margin:0}
+.row-tools select{width:auto;min-width:140px;padding:8px 10px}
+.music{display:inline-flex;align-items:center;gap:7px}
+.status{font-size:10px;color:#a9c3bd}
+.hint{text-align:center;font-size:10px;color:#b5d0c6aa;letter-spacing:.08em;margin:10px 0 0}
+.footer{text-align:center;font-size:9px;letter-spacing:.2em;color:#8ba5a1;margin-top:15px}
+.gift-modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:20px;background:#02060bd9;backdrop-filter:blur(9px)}
+.gift-modal.show{display:flex}
+.gift-card{width:min(100%,390px);border:1px solid #ffe0a666;border-radius:22px;padding:26px 22px;text-align:center;background:radial-gradient(circle at 50% 0%,#31534e,#0b1825 68%);box-shadow:0 20px 90px #000b}
+.gift-icon{font-size:55px;filter:drop-shadow(0 0 18px #ffd47b)}
+.gift-card h2{font-family:Georgia,serif;font-weight:500;color:#ffe3a1;letter-spacing:.08em}
+.gift-card p{line-height:1.8;color:#e9eee6;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.gift-card button{margin-top:10px}
+.qr-wrap{display:none;margin-top:12px;padding:12px;border-radius:12px;background:#f8f7ef;text-align:center;color:#15212a}
+.qr-wrap.show{display:block}
+#qrcode{display:flex;justify-content:center;align-items:center;min-height:170px}
+#qrcode img,#qrcode canvas{max-width:100%;height:auto}
+.qr-caption{font-size:10px;color:#34434a;margin-top:6px}
+.toast{position:fixed;z-index:20;bottom:18px;left:50%;transform:translate(-50%,18px);opacity:0;background:#f3d89c;color:#17232a;padding:10px 15px;border-radius:99px;font-size:12px;transition:.22s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:520px){main{padding:18px 11px 22px}.stage-space{height:48vh;min-height:330px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:13px}.actions button{flex:1}.row-tools{justify-content:space-between}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="可拖动旋转的3D粒子圣诞树"></div><div class="overlay"></div>
+<main>
+<header>
+ <div class="kicker">A LITTLE MAGIC IN 3D</div>
+ <h1>STAR <span>TREE</span> PRO</h1>
+ <p class="subtitle">把祝福，变成一场可以触摸的星光</p>
+</header>
+<div class="stage-space"></div>
+<section class="controls">
+ <div class="panel">
+  <div class="panel-title">✦ CREATE A PERSONAL CHRISTMAS</div>
+  <div class="fields">
+   <div class="field"><label for="sender">送祝福的人</label><input id="sender" maxlength="24" placeholder="例如：小星"></div>
+   <div class="field"><label for="receiver">祝福对象</label><input id="receiver" maxlength="24" placeholder="例如：亲爱的你"></div>
+   <div class="field full"><label for="wish">专属祝福</label><textarea id="wish" maxlength="140" placeholder="愿你眼里有光，心中有爱，每一天都闪闪发亮。"></textarea></div>
+  </div>
+  <div class="row-tools">
+   <label for="theme">圣诞主题</label>
+   <select id="theme">
+    <option value="emerald">极光翡翠 · Emerald</option>
+    <option value="gold">鎏金星河 · Golden</option>
+    <option value="ice">冰雪极光 · Ice Blue</option>
+    <option value="rose">梦幻玫瑰 · Rose</option>
+   </select>
+   <button id="music" class="music">♫ 开启音乐</button>
+  </div>
+  <div class="actions">
+   <button class="primary" id="generate">生成专属祝福链接</button>
+   <button id="share">复制分享链接</button>
+   <button id="qr">生成分享二维码</button>
+  </div>
+  <div class="qr-wrap" id="qrWrap"><div id="qrcode"></div><div class="qr-caption">扫码打开专属圣诞祝福页面</div></div>
+  <p class="hint">拖动圣诞树旋转 · 点击树上的礼物打开惊喜 · 手机触屏同样支持</p>
+ </div>
+</section>
+<div class="footer">STAR TREE PRO · MADE OF LIGHT, MADE FOR YOU</div>
+</main>
+<div class="gift-modal" id="giftModal" role="dialog" aria-modal="true">
+ <div class="gift-card">
+  <div class="gift-icon">🎁</div>
+  <h2>一份星光礼物</h2>
+  <p id="giftText">愿你在这个冬天，收获温暖、快乐与闪闪发亮的好运。</p>
+  <button class="primary" id="closeGift">收下这份祝福</button>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm';
+
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+$('sender').value=params.get('from')||'';
+$('receiver').value=params.get('to')||'';
+$('wish').value=params.get('wish')||'';
+const themes={
+ emerald:{leaf:0x31e6a3,leaf2:0x8bffd1,gold:0xffd16e,accent:0x71ffe0,bg:0x06131c},
+ gold:{leaf:0xffc75e,leaf2:0xffedb0,gold:0xfff0bd,accent:0xffa94f,bg:0x17100a},
+ ice:{leaf:0x74dfff,leaf2:0xd5f8ff,gold:0xffffff,accent:0x7aabff,bg:0x071426},
+ rose:{leaf:0xff77b7,leaf2:0xffc6df,gold:0xffe0a6,accent:0xdca4ff,bg:0x190c1a}
+};
+let scene,camera,renderer,tree,ornaments=[],snow,star,groundRing,gifts=[],themeKey='emerald';
+let dragging=false,lastX=0,lastY=0,rotX=0,rotY=0,autoRotate=true,raf=0;
+let audioCtx=null,master=null,musicOn=false,musicTimer=null;
+const stage=$('stage');
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2100)}
+function seeded(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function init3D(){
+ scene=new THREE.Scene();scene.background=null;
+ camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+ camera.position.set(0,2.5,11.5);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+ stage.appendChild(renderer.domElement);
+ scene.add(new THREE.AmbientLight(0x9fc9c8,1.15));
+ const key=new THREE.PointLight(0xffdfaa,95,28);key.position.set(3,6,5);scene.add(key);
+ const rim=new THREE.PointLight(0x4effd0,70,25);rim.position.set(-5,2,-3);scene.add(rim);
+ const blue=new THREE.PointLight(0x679dff,45,22);blue.position.set(4,-1,-5);scene.add(blue);
+ tree=new THREE.Group();scene.add(tree);
+ createTree();
+ createSnow();
+ addEventListeners();
+ window.addEventListener('resize',onResize);
+ animate();
+}
+function createTree(){
+ const cfg=themes[themeKey];
+ ornaments.forEach(o=>{tree.remove(o);if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+ ornaments=[];gifts=[];
+ const count=4200,positions=new Float32Array(count*3),colors=new Float32Array(count*3),sizes=new Float32Array(count);
+ const c1=new THREE.Color(cfg.leaf),c2=new THREE.Color(cfg.leaf2),cg=new THREE.Color(cfg.gold);
+ for(let i=0;i<count;i++){
+  const t=seeded(i+1),a=seeded(i+20000)*Math.PI*2;
+  const y=.35+t*5.8,rad=(1-t)*2.35*(.62+.38*seeded(i+40000));
+  const twist=t*Math.PI*13;
+  const ang=a+twist;
+  positions[i*3]=Math.cos(ang)*rad;
+  positions[i*3+1]=y;
+  positions[i*3+2]=Math.sin(ang)*rad;
+  const color=seeded(i+80000)>.91?cg:(seeded(i+90000)>.45?c1:c2);
+  const variation=.72+seeded(i+100000)*.5;color.clone().multiplyScalar(variation).toArray(colors,i*3);
+  sizes[i]=.025+seeded(i+110000)*.045;
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.setAttribute('aSize',new THREE.BufferAttribute(sizes,1));
+ const mat=new THREE.PointsMaterial({size:.055,vertexColors:true,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+ const points=new THREE.Points(geo,mat);tree.add(points);ornaments.push(points);
+ // spiral luminous garland
+ const curvePts=[];for(let i=0;i<=500;i++){const t=i/500,y=.45+t*5.75,r=(1-t)*2.42,ang=t*Math.PI*14;curvePts.push(new THREE.Vector3(Math.cos(ang)*r,y,Math.sin(ang)*r))}
+ const curve=new THREE.CatmullRomCurve3(curvePts);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,500,.012,5,false),new THREE.MeshBasicMaterial({color:cfg.gold,transparent:true,opacity:.72}));tree.add(tube);ornaments.push(tube);
+ // baubles placed on cone surface
+ for(let i=0;i<46;i++){
+  const t=.08+seeded(i+120000)*.82,a=seeded(i+130000)*Math.PI*2,y=.4+t*5.7,r=(1-t)*2.38;
+  const geo=new THREE.SphereGeometry(.055+seeded(i+140000)*.045,12,10);
+  const color=seeded(i+150000)>.45?cfg.gold:cfg.accent;
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness:.55,roughness:.22,emissive:color,emissiveIntensity:.5}));
+  mesh.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(mesh);ornaments.push(mesh);
+ }
+ // trunk
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,.75,12),new THREE.MeshStandardMaterial({color:0x704628,roughness:.8}));trunk.position.y=.0;tree.add(trunk);ornaments.push(trunk);
+ // top star
+ if(star)tree.remove(star);
+ star=new THREE.Mesh(new THREE.OctahedronGeometry(.27,1),new THREE.MeshStandardMaterial({color:cfg.gold,emissive:cfg.gold,emissiveIntensity:2.2,metalness:.3,roughness:.18}));
+ star.position.y=6.42;tree.add(star);
+ const starLight=new THREE.PointLight(cfg.gold,24,5);starLight.position.copy(star.position);tree.add(starLight);ornaments.push(starLight);
+ // gift boxes at base, clickable
+ const giftColors=[cfg.gold,cfg.accent,0xff6b78];
+ for(let i=0;i<3;i++){
+  const g=new THREE.Group(),boxMat=new THREE.MeshStandardMaterial({color:giftColors[i],metalness:.35,roughness:.28,emissive:giftColors[i],emissiveIntensity:.16});
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(.52,.48,.48),boxMat);g.add(cube);
+  const ribbonMat=new THREE.MeshStandardMaterial({color:0xfff0ce,metalness:.5,roughness:.2});
+  const band1=new THREE.Mesh(new THREE.BoxGeometry(.09,.5,.495),ribbonMat);g.add(band1);
+  const band2=new THREE.Mesh(new THREE.BoxGeometry(.525,.09,.495),ribbonMat);g.add(band2);
+  const bow1=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,6,14,Math.PI*1.6),ribbonMat);bow1.position.y=.28;bow1.rotation.z=.3;g.add(bow1);
+  g.position.set((i-1)*.8,.45,1.35+Math.abs(i-1)*.05);g.rotation.y=(i-1)*-.2;g.userData.isGift=true;g.userData.index=i;
+  tree.add(g);gifts.push(g);ornaments.push(g);
+ }
+ // ground halo
+ if(groundRing)tree.remove(groundRing);
+ groundRing=new THREE.Mesh(new THREE.TorusGeometry(1.8,.012,8,120),new THREE.MeshBasicMaterial({color:cfg.accent,transparent:true,opacity:.7}));
+ groundRing.rotation.x=Math.PI/2;groundRing.position.y=.08;tree.add(groundRing);
+}
+function createSnow(){
+ const n=900,arr=new Float32Array(n*3);
+ for(let i=0;i<n;i++){arr[i*3]=rand(-9,9);arr[i*3+1]=rand(-2,11);arr[i*3+2]=rand(-7,5)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(arr,3));
+ const mat=new THREE.PointsMaterial({color:0xd9f6ff,size:.035,transparent:true,opacity:.72,depthWrite:false});
+ snow=new THREE.Points(geo,mat);scene.add(snow);
+}
+function rand(a,b){return a+Math.random()*(b-a)}
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
+function animate(){
+ raf=requestAnimationFrame(animate);
+ if(!dragging&&autoRotate)rotY+=.0018;
+ tree.rotation.y=rotY;tree.rotation.x=rotX;
+ star.rotation.y+=.012;star.rotation.z+=.007;
+ gifts.forEach((g,i)=>{g.position.y=.45+Math.sin(performance.now()*.0018+i)*.045;g.rotation.y+=.003});
+ const pos=snow.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){pos.array[i*3+1]-=.012;if(pos.array[i*3+1]<-2)pos.array[i*3+1]=11}
+ pos.needsUpdate=true;
+ renderer.render(scene,camera);
+}
+function addEventListeners(){
+ const el=renderer.domElement;
+ el.addEventListener('pointerdown',e=>{dragging=true;autoRotate=false;lastX=e.clientX;lastY=e.clientY;el.setPointerCapture?.(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;rotY+=dx*.008;rotX=Math.max(-.32,Math.min(.32,rotX+dy*.004));lastX=e.clientX;lastY=e.clientY});
+ const end=()=>{dragging=false;setTimeout(()=>{if(!dragging)autoRotate=true},1800)};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ el.addEventListener('click',e=>{
+  pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(gifts,true);
+  if(hits.length){openGift();return}
+  const starHit=raycaster.intersectObject(star,true);if(starHit.length)openGift();
+ });
+}
+function applyTheme(key){if(!themes[key])return;themeKey=key;createTree();toast('主题已切换')}
+function buildUrl(){
+ const u=new URL(location.href);u.search='';
+ const from=$('sender').value.trim(),to=$('receiver').value.trim(),wish=$('wish').value.trim();
+ if(from)u.searchParams.set('from',from);if(to)u.searchParams.set('to',to);if(wish)u.searchParams.set('wish',wish);
+ u.searchParams.set('theme',themeKey);return u.toString();
+}
+function setCurrentUrl(){const u=buildUrl();history.replaceState({},'',u);return u}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast('链接已复制！')}catch(e){prompt('请复制下面的链接：',text)}}
+function openGift(){
+ const from=$('sender').value.trim(),to=$('receiver').value.trim(),wish=$('wish').value.trim()||'愿你在这个冬天，收获温暖、快乐与闪闪发亮的好运。';
+ $('giftText').textContent=(from?from+' 送给 '+(to||'你')+'：\n':'送给 '+(to||'你')+'：\n')+wish;
+ $('giftModal').classList.add('show');
+}
+$('closeGift').addEventListener('click',()=>$('giftModal').classList.remove('show'));
+$('giftModal').addEventListener('click',e=>{if(e.target===$('giftModal'))$('giftModal').classList.remove('show')});
+$('theme').addEventListener('change',e=>applyTheme(e.target.value));
+$('generate').addEventListener('click',()=>{const url=setCurrentUrl();copyText(url)});
+$('share').addEventListener('click',()=>copyText(buildUrl()));
+$('qr').addEventListener('click',async()=>{
+ const url=buildUrl();history.replaceState({},'',url);
+ $('qrWrap').classList.add('show');$('qrcode').innerHTML='';
+ try{await QRCode.toCanvas(url,{width:190,margin:2,color:{dark:'#10202a',light:'#f8f7ef'}},(err,canvas)=>{if(err)throw err;$('qrcode').appendChild(canvas)})}
+ catch(e){$('qrcode').textContent='二维码生成失败，请复制分享链接';}
+});
+function initFromUrl(){
+ const key=params.get('theme');if(themes[key]){$('theme').value=key;applyTheme(key)}
+}
+$('music').addEventListener('click',async()=>{
+ if(!audioCtx){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){toast('当前浏览器不支持背景音乐');return}
+  audioCtx=new AC();master=audioCtx.createGain();master.gain.value=.055;master.connect(audioCtx.destination);
+ }
+ if(audioCtx.state==='suspended')await audioCtx.resume();
+ musicOn=!musicOn;
+ if(musicOn){$('music').textContent='♫ 关闭音乐';playMusic();musicTimer=setInterval(playMusic,2600);toast('星光音乐已开启')}
+ else{$('music').textContent='♫ 开启音乐';clearInterval(musicTimer);master.gain.setTargetAtTime(0,audioCtx.currentTime,.12);setTimeout(()=>{if(!musicOn)master.gain.value=.055},500);toast('背景音乐已关闭')}
+});
+function playMusic(){
+ if(!musicOn||!audioCtx)return;
+ const now=audioCtx.currentTime,notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46];
+ notes.forEach((freq,i)=>{
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type='sine';osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.0001,now+i*.27);gain.gain.exponentialRampToValueAtTime(.23,now+i*.27+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.27+.42);
+  osc.connect(gain);gain.connect(master);osc.start(now+i*.27);osc.stop(now+i*.27+.45);
+ });
+}
+init3D();initFromUrl();
+</script>
+</body>
+</html>
